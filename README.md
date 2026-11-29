@@ -43,6 +43,13 @@ build_single.py       # 위 파일들을 단일 HTML로 합치는 스크립트
 test_web.py           # HTTP 서버 + Playwright 자동 검증
 ```
 
+## 배포 정보
+
+- 저장소: https://github.com/dgim41333-debug/desktop-destroyer (public)
+- GitHub Pages 게시 소스: **`gh-pages` 브랜치 / (root)** — `main`과 내용이 같습니다.
+- 수정 사항 반영: `git push origin main` 후 `git push origin main:gh-pages`
+  (`gh-pages` 브랜치에 push하면 Pages가 자동으로 다시 빌드됩니다. 빌드 1분 내외.)
+
 ## 웹 이식 메모 (Android WebView → 브라우저)
 
 - Android 전용 브리지(`AndroidInterface` 등)를 쓰지 않습니다. `window.gamePause/gameResume` 같은 훅은 없어도 그대로 동작합니다.

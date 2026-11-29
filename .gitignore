@@ -3,3 +3,5 @@ _shot.py
 _test_single.py
 test_result.json
 __pycache__/
+_test_*.py
+_live_photo.png
