@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b0b10">
+<meta name="description" content="추억의 바탕화면 부수기 — 망치·불·레이저·개미로 화면을 부수는 무료 웹 게임. 설치 없이 폰·PC 브라우저에서 바로 즐기세요.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="바탕화면 부수기">
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<title>바탕화면 부수기</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+  html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#0b0b10;font-family:"Malgun Gothic","Apple SD Gothic Neo",system-ui,"Noto Sans KR",sans-serif}
+  #app{position:fixed;top:0;left:0;right:0;bottom:0;inset:0;overflow:hidden}
+  #world{position:absolute;top:0;left:0;right:0;bottom:0;inset:0;will-change:transform;background:
+      repeating-linear-gradient(45deg,#14141a 0 2px,#101015 2px 4px)}
+  #world canvas{position:absolute;top:0;left:0;width:100%;height:100%;display:block;touch-action:none}
+  #bgLayer{z-index:1}
+  #fxLayer{z-index:2}
+  #dynLayer{z-index:3}
+
+  /* ---------- top buttons ---------- */
+  #topBar{position:absolute;top:0;left:0;right:0;z-index:10;display:flex;justify-content:flex-end;
+    gap:6px;padding:calc(env(safe-area-inset-top,0px) + 6px) 8px 6px 8px;pointer-events:none}
+  #topBar .tb{pointer-events:auto;display:flex;align-items:center;gap:5px;height:36px;padding:0 11px;
+    border-radius:18px;border:1px solid rgba(255,255,255,.18);background:rgba(18,18,24,.62);
+    color:#f2f2f5;font-size:12px;font-weight:600;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    box-shadow:0 2px 8px rgba(0,0,0,.35)}
+  #topBar .tb:active{background:rgba(60,60,80,.85);transform:scale(.96)}
+  #topBar .tb.on{border-color:#7cd2ff;color:#bfe9ff;box-shadow:0 0 12px rgba(90,190,255,.45)}
+
+  /* ---------- tool bar ---------- */
+  #toolBar{position:absolute;left:0;right:0;bottom:0;z-index:10;
+    padding:6px 4px calc(env(safe-area-inset-bottom,0px) + 6px) 4px;
+    background:linear-gradient(to top,rgba(8,8,12,.92),rgba(8,8,12,.72) 70%,rgba(8,8,12,0));
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+  #toolScroll{display:flex;gap:4px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;
+    -webkit-overflow-scrolling:touch;touch-action:pan-x;padding:2px}
+  #toolScroll::-webkit-scrollbar{display:none}
+  .tool{flex:0 0 auto;width:58px;height:58px;border-radius:14px;border:1px solid rgba(255,255,255,.10);
+    background:rgba(255,255,255,.05);color:#cfd2dc;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;gap:2px;font-size:10px;font-weight:600;letter-spacing:-.3px;transition:background .12s,transform .08s}
+  .tool .ico{font-size:23px;line-height:24px;filter:saturate(1.1)}
+  .tool:active{transform:scale(.94)}
+  .tool.sel{background:linear-gradient(180deg,rgba(90,170,255,.35),rgba(60,120,220,.22));
+    border-color:#6fc4ff;color:#fff;box-shadow:0 0 14px rgba(90,180,255,.45),inset 0 0 12px rgba(120,200,255,.18)}
+  .tool.sel .ico{transform:scale(1.06)}
+
+  /* ---------- option strip ---------- */
+  #optBar{display:none;align-items:center;gap:6px;overflow-x:auto;overflow-y:hidden;
+    padding:2px 4px 6px 4px;scrollbar-width:none;touch-action:pan-x}
+  #optBar::-webkit-scrollbar{display:none}
+  #optBar.show{display:flex}
+  .chip{flex:0 0 auto;height:32px;padding:0 10px;border-radius:16px;border:1px solid rgba(255,255,255,.16);
+    background:rgba(255,255,255,.06);color:#dfe2ea;font-size:11.5px;font-weight:600;display:flex;align-items:center;gap:4px}
+  .chip.sel{border-color:#ffd166;color:#fff;background:rgba(255,209,102,.22);box-shadow:0 0 10px rgba(255,200,80,.3)}
+  .sw{width:20px;height:20px;border-radius:50%;border:1.5px solid rgba(255,255,255,.75);box-shadow:inset 0 0 3px rgba(0,0,0,.35)}
+
+  /* ---------- toast / hint ---------- */
+  #toast{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 96px);transform:translate(-50%,10px);
+    z-index:20;background:rgba(10,10,16,.88);color:#fff;font-size:12.5px;font-weight:600;padding:9px 14px;
+    border-radius:20px;border:1px solid rgba(255,255,255,.14);opacity:0;transition:opacity .22s,transform .22s;
+    pointer-events:none;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+  #hint{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);z-index:15;text-align:center;
+    color:#fff;pointer-events:none;transition:opacity .5s;text-shadow:0 2px 12px rgba(0,0,0,.7);
+    width:max-content;max-width:84vw;
+    background:rgba(8,10,16,.52);padding:14px 22px;border-radius:20px;
+    border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  #hint h1{font-size:19px;margin:0 0 8px;letter-spacing:-.5px}
+  #hint p{font-size:12.5px;margin:0;opacity:.9;line-height:1.75;word-break:keep-all}
+  #hint.gone{opacity:0}
+  input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;left:-100px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="world">
+    <canvas id="bgLayer"></canvas>
+    <canvas id="fxLayer"></canvas>
+    <canvas id="dynLayer"></canvas>
+  </div>
+
+  <div id="topBar">
+    <button class="tb" id="btnPhoto"><span>🖼</span><span>사진</span></button>
+    <button class="tb" id="btnReset"><span>🧹</span><span>전체 초기화</span></button>
+    <button class="tb on" id="btnSound"><span id="soundIco">🔊</span></button>
+  </div>
+
+  <div id="hint">
+    <h1>바탕화면 부수기</h1>
+    <p>아래 도구를 골라 화면을 부숴보세요<br>사진 버튼으로 폰 사진도 깔 수 있어요</p>
+  </div>
+
+  <div id="toast"></div>
+
+  <div id="toolBar">
+    <div id="optBar"></div>
+    <div id="toolScroll"></div>
+  </div>
+
+  <input type="file" id="filePicker" accept="image/*">
+</div>
+<script src="js/sound.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/ants.js"></script>
+<script src="js/tools.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
